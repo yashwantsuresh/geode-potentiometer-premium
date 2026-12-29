@@ -1,8 +1,9 @@
 import {voltage} from '../voltage.js';
+import {hazardPositions} from '../hazards.js';
 export function bindHud(screen,puzzle,callbacks){
  const get=id=>screen.querySelector('#'+id);
  const controls=get('rail-controls');
- controls.innerHTML=puzzle.weights.map((_,i)=>`<div class="rail-control" data-rail="${i}"><button data-step="-1" data-index="${i}" aria-label="Decrease rail ${String.fromCharCode(65+i)}">−</button><button data-select="${i}" class="rail-select" aria-label="Select rail ${String.fromCharCode(65+i)}">RAIL ${String.fromCharCode(65+i)}</button><button data-step="1" data-index="${i}" aria-label="Increase rail ${String.fromCharCode(65+i)}">+</button></div>`).join('');
+ controls.innerHTML=puzzle.weights.map((_,i)=>`<div class="rail-control" data-rail="${i}"><button data-step="-1" data-index="${i}" aria-label="Decrease rail ${String.fromCharCode(65+i)}">−</button><button data-select="${i}" class="rail-select" aria-label="Select rail ${String.fromCharCode(65+i)}">RAIL ${String.fromCharCode(65+i)}<small class="rail-readout"></small><small class="rail-warning" hidden></small></button><button data-step="1" data-index="${i}" aria-label="Increase rail ${String.fromCharCode(65+i)}">+</button></div>`).join('');
  controls.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.dataset.select!==undefined)callbacks.select(Number(button.dataset.select));
@@ -20,6 +21,9 @@ export function bindHud(screen,puzzle,callbacks){
    for(const row of controls.querySelectorAll('[data-rail]')){
     const index=Number(row.dataset.rail);row.classList.toggle('active',index===selected);
     row.querySelector('[data-select]').setAttribute('aria-pressed',String(index===selected));
+    row.querySelector('.rail-readout').textContent='N'+state.nodes[index]+' · '+puzzle.weights[index]+' V';
+    const hazards=hazardPositions(puzzle,state.turn).filter(hazard=>hazard.index===index),warning=row.querySelector('.rail-warning');
+    warning.hidden=hazards.length===0;warning.textContent=hazards.map(hazard=>hazard.kind.toUpperCase()+' '+hazard.node).join(' / ');
    }
    const messages={ready:'Ready to tune.',step:'Current redistributed.',wait:'Turn advanced. Obstacles have moved.',collision:'Collision! One move lost.',refund:'Exact voltage! +1 move restored.'};
    get('feedback').textContent=state.status==='won'?'Both motors synchronized.':state.status==='lost'?'Move budget exhausted.':messages[state.last];

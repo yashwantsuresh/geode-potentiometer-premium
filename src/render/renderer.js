@@ -18,12 +18,14 @@ export class Renderer{
  constructor(canvas,puzzle,state,art){
   this.canvas=canvas;this.ctx=canvas.getContext('2d');this.puzzle=puzzle;this.state=state;this.art=art;this.selected=0;
   this.visual=[...state.nodes];this.angles=[0,0];this.effects=new Effects();
-  const dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=WIDTH*dpr;canvas.height=HEIGHT*dpr;this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  const dpr=Math.min(2,Math.max(1.5,window.devicePixelRatio||1));canvas.width=WIDTH*dpr;canvas.height=HEIGHT*dpr;this.ctx.setTransform(dpr,0,0,dpr,0,0);
+  this.lastAction=0;
   this.last=performance.now();this.frame=requestAnimationFrame(this.draw);
  }
  update(state,selected,action){
   this.state=state;this.selected=selected;
   if(action){
+   this.lastAction=performance.now();
    const rail=railLayout(this.puzzle)[action.index??selected];
    const color=state.last==='collision'?'#ff6478':state.lastRefund?'#9dffc7':this.puzzle.level.accent;
    this.effects.burst(nodeX(rail,state.nodes[rail.index]),rail.y,color,state.lastRefund?32:14);
@@ -39,7 +41,7 @@ export class Renderer{
   drawMotor(ctx,750,113,b,100-puzzle.target,puzzle.level.accent,puzzle.level.rgb,this.angles[1],this.art.motor,'MOTOR B');
   text(ctx,'Δ '+Math.abs(a-puzzle.target)+' V',500,205,14,a===puzzle.target?'#92ffc1':puzzle.level.accent);
   drawRails(ctx,puzzle,state,this.visual,this.selected);
-  drawHazards(ctx,puzzle,state,time);
+  drawHazards(ctx,puzzle,state,time,Math.min(1,(time-this.lastAction)/180));
   this.effects.draw(ctx,dt,time,puzzle);
   this.frame=requestAnimationFrame(this.draw);
  };

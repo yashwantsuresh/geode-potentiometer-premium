@@ -1,4 +1,5 @@
 import {railLayout,nodeX,panel,line,text,radial} from './geometry.js';
+import {voltage} from '../voltage.js';
 export function drawRails(ctx,puzzle,state,visual,selected){
  const {accent,rgb}=puzzle.level;
  for(const rail of railLayout(puzzle)){
@@ -21,7 +22,16 @@ export function drawRails(ctx,puzzle,state,visual,selected){
  for(const link of puzzle.links||[]){
   const rails=railLayout(puzzle),a=rails[link.source],b=rails[link.target];const x=843;
   line(ctx,[[833,a.y],[x,a.y],[x,b.y],[833,b.y]],accent,1.6,5);
+  panel(ctx,x-9,(a.y+b.y)/2-9,18,18,'#09151e',accent,5);
   text(ctx,link.ratio===-1?'−':'+',x,(a.y+b.y)/2,13,accent);
+ }
+ if(puzzle.weights.length<3){
+  const [a,b]=voltage(puzzle,state.nodes),x=245,y=473,width=510;
+  text(ctx,'LIVE POWER SPLIT',150,y+4,11,'#9ab0bc','left');
+  panel(ctx,x,y,width,12,'#263b49','#4b6573',6);
+  ctx.save();ctx.beginPath();ctx.roundRect(x,y,width,12,6);ctx.clip();
+  ctx.fillStyle=accent;ctx.fillRect(x,y,width*a/100,12);ctx.fillStyle='#7993a5';ctx.fillRect(x+width*a/100,y,width*b/100,12);ctx.restore();
+  text(ctx,'A · '+a+' V',x,y+25,11,accent,'left');text(ctx,'B · '+b+' V',x+width,y+25,11,'#b2c5d1','right');
  }
 }
 export function hitRail(puzzle,x,y){
