@@ -1,1 +1,1 @@
-{"name":"geode-potentiometer-premium","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node tools/serve.mjs","test":"node --test"}}
+{"name":"geode-potentiometer-premium","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node tools/serve.mjs","test":"node --test","test:browser":"node tools/browser-play.mjs"},"devDependencies":{"playwright":"^1.66.1"}}
