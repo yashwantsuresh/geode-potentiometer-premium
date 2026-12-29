@@ -40,6 +40,8 @@ npm start
 
 Open `http://127.0.0.1:4173`. The game uses HTML5 Canvas, JavaScript modules, local artwork, fonts, and Web Audio. There is no runtime framework or external service dependency.
 
+Run `npm run build` to generate the production static site in `dist/`. The Vercel configuration uses this output directory and the optimized WebP artwork.
+
 ## Verification
 
 ```bash
