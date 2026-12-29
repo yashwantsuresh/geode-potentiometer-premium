@@ -29,6 +29,17 @@ try {
  page.on('pageerror',error=>errors.push(error.message));
  page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
  page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url());});
+ await page.addInitScript(()=>{
+  const AudioContextOriginal=window.AudioContext;
+  window.geodeToneStarts=0;
+  if(AudioContextOriginal)window.AudioContext=class extends AudioContextOriginal{
+   createOscillator(){
+    const oscillator=super.createOscillator(),start=oscillator.start.bind(oscillator);
+    oscillator.start=(...args)=>{window.geodeToneStarts++;return start(...args);};
+    return oscillator;
+   }
+  };
+ });
  const shot=async name=>{await page.waitForTimeout(100);await page.screenshot({path:screenshotDir+'/'+name+'.png',fullPage:true});};
  await page.goto(base);await page.locator('.hero').waitFor();
  await shot('01-campaign');
@@ -36,9 +47,14 @@ try {
  await page.locator('#demo-slider').fill('6');
  assert.match(await page.locator('#demo-message').textContent(),/Exact match/);
  await page.locator('#close-guide').click();
+ await page.locator('.circuit[data-puzzle="q1"]').click();
+ await page.keyboard.press('ArrowRight');
+ assert.equal(await page.locator('#current-a').textContent(),'30 V');
+ assert.ok(await page.evaluate(()=>window.geodeToneStarts>0),'Web Audio started original feedback oscillators');
+ await page.keyboard.press('r');
+ const tonesBeforeMute=await page.evaluate(()=>window.geodeToneStarts);
  await page.locator('#audio').click();
  assert.equal(await page.locator('#audio').textContent(),'Sound off');
- await page.locator('.circuit[data-puzzle="q1"]').click();
  const canvas=page.locator('#board');
  const clickNode=async(puzzle,index,node)=>{
   await canvas.scrollIntoViewIfNeeded();const box=await canvas.boundingBox(),rail=railLayout(puzzle)[index];
@@ -57,6 +73,7 @@ try {
  await page.mouse.move(px(2),py);await page.mouse.down();await page.mouse.move(px(4),py,{steps:10});await page.mouse.up();
  let drag=initialState(q1);for(let i=0;i<2;i++)drag=transition(q1,drag,{type:'step',index:0,delta:1});
  await check(q1,drag);assert.match(await page.locator('#feedback').textContent(),/Exact voltage/);
+ assert.equal(await page.evaluate(()=>window.geodeToneStarts),tonesBeforeMute,'Muted actions do not trigger sound');
  await page.keyboard.press('r');await check(q1,initialState(q1));
  const collisionActions={q3:{type:'step',index:0,delta:1},a3:{type:'step',index:1,delta:1},r1:{type:'step',index:0,delta:1}};
  const worldShots={q3:'02-blue-quartz',a3:'03-purple-amethyst',r3:'04-crimson-reactor'};
@@ -112,8 +129,15 @@ try {
  await page.locator('[data-step="1"][data-index="0"]').click();
  const mobileState=transition(puzzles[8],initialState(puzzles[8]),{type:'step',index:0,delta:1});await check(puzzles[8],mobileState);
  await shot('06-mobile-reactor');
+ const touch=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ touch.on('pageerror',error=>errors.push(error.message));
+ touch.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+ await touch.goto(base);await touch.locator('.hero').waitFor();await touch.locator('.hero [data-puzzle="q1"]').tap();
+ await touch.locator('[data-step="1"][data-index="0"]').tap();
+ assert.equal(await touch.locator('#current-a').textContent(),'30 V');
+ await touch.close();
  assert.deepEqual(errors,[],'Browser console and request errors');
- console.log('PASS interactive tutorial, drag, keyboard + mouse, all nine wins, all three losses/collisions, exact refunds, score, saved progress, mobile controls; zero console or HTTP errors');
+ console.log('PASS interactive tutorial, Web Audio/mute, drag, keyboard + mouse, all nine wins, all three losses/collisions, exact refunds, score, saved progress, mobile touch; zero console or HTTP errors');
 }finally{
  await browser?.close();server?.kill();
 }
